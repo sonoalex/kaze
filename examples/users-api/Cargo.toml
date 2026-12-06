@@ -1,0 +1,20 @@
+[package]
+name = "users-api"
+description = "Example DDD / hexagonal app built with Kaze"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+kaze.workspace = true
+async-trait.workspace = true
+http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+kaze-testdb.workspace = true

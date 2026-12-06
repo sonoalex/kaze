@@ -1,0 +1,13 @@
+[package]
+name = "kaze-testdb"
+description = "Throwaway PostgreSQL databases and fixtures for testing Kaze apps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+futures-util.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
