@@ -253,12 +253,27 @@ async fn creates_user() {
 
 **One deliberate difference:** Hono evaluates routes in registration order. In Kaze, a static route (`/users/me`) always wins over a dynamic one (`/users/:id`), and conflicting routes stop the app at startup.
 
+## Performance
+
+Kaze is benchmarked against [axum](https://github.com/tokio-rs/axum), which runs on the same hyper/tokio stack, and against Hono on Bun. Time per request inside the framework, with no network (Apple M1, lower is better):
+
+| Scenario | Kaze | axum | Kaze vs axum |
+|---|---:|---:|---:|
+| `GET` plain text | 564 ns | 533 ns | +6% |
+| `GET` JSON | 569 ns | 619 ns | −8% |
+| `GET /users/:id` (path param) | 698 ns | 802 ns | −13% |
+| `POST` JSON echo | 936 ns | 1,449 ns | −35% |
+| 5 middlewares | 779 ns | 1,704 ns | −54% |
+
+Over real HTTP, Kaze and axum handle similar loads, roughly 290k–390k requests per second each on 4 threads. Full results, the HTTP load numbers, and how to reproduce them: [`benchmarks/`](benchmarks/README.md).
+
 ## Repository layout
 
 ```
 crates/kaze          Core: router, middleware, DI, extractors, streaming and TestClient
 crates/kaze-testdb   Throwaway PostgreSQL databases per test, and the Fixture trait
 examples/users-api   Example DDD / hexagonal app backed by PostgreSQL
+benchmarks           Benchmarks against axum and Hono (separate workspace)
 ```
 
 `kaze` itself does not depend on any database. Only `kaze-testdb` and the example use `sqlx`.

@@ -9,6 +9,7 @@ Guidance for AI agents working on Kaze, a Hono-inspired web micro-framework for 
 | `kaze` | `crates/kaze` | The framework. **Must not depend on any database** (no `sqlx`). |
 | `kaze-testdb` | `crates/kaze-testdb` | Throwaway PostgreSQL database per test (`TestDb::run`) + `Fixture` trait. |
 | `users-api` | `examples/users-api` | Example DDD / hexagonal app (lib + bin) with migrations and E2E tests. |
+| `kaze-benchmarks` | `benchmarks` | Benchmarks against axum and Hono. **Its own workspace** (`exclude`d from the root), so axum/criterion never enter Kaze's `Cargo.lock`. Not bound by the 1.85 MSRV. Run with `./benchmarks/bench.sh`. |
 
 Shared versions live in `[workspace.dependencies]` and `[workspace.package]` in the root `Cargo.toml`.
 
