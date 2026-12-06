@@ -1,0 +1,35 @@
+# Standalone workspace: benchmark-only dependencies (axum, criterion) never touch
+# Kaze's own workspace or Cargo.lock.
+[workspace]
+
+[package]
+name = "kaze-benchmarks"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+kaze = { path = "../crates/kaze" }
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+
+[dev-dependencies]
+bytes = "1"
+criterion = { version = "0.5", features = ["async_tokio"] }
+http = "1"
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
+
+[[bench]]
+name = "dispatch"
+harness = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+[profile.bench]
+codegen-units = 1
+lto = "thin"

@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/kaze", "crates/kaze-testdb", "examples/users-api"]
+# Benchmarks have their own workspace so axum/criterion stay out of Kaze's lockfile.
+exclude = ["benchmarks"]
 
 [workspace.package]
 version = "0.1.0"

@@ -1,0 +1,8 @@
+{
+  "name": "kaze-benchmarks-hono",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "hono": "^4"
+  }
+}

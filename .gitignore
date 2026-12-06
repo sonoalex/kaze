@@ -5,3 +5,8 @@
 .DS_Store
 .idea/
 .vscode/
+/benchmarks/target
+/benchmarks/hono/node_modules
+/benchmarks/results/raw
+/benchmarks/results/summary.tsv
+/benchmarks/results/micro.txt
