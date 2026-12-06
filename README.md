@@ -38,6 +38,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   - path parameters are percent-decoded;
   - a wrong method gets a 405 with an `Allow` header;
   - HEAD works automatically wherever GET does.
+- **Responses the easy way**: `ctx.html()`, `ctx.empty(204)`, `ctx.respond(status, type, body)`. Handlers can also just return `StatusCode`, `String`, `Json(v)`, `Html(v)` or `(StatusCode, R)`.
+- **Static files**: `app.serve_static("/assets", "./public")`, with streaming, `ETag`/304 and protection against path traversal, dotfiles and symlinks.
 - **Streaming and Server-Sent Events**: `ctx.stream`, `ctx.stream_text` and `ctx.stream_sse`. A stream notices when the client disconnects.
 - **Type-based dependency injection**, with support for `Arc<dyn Trait>` (ports and adapters) and self-contained modules.
 - **Fail at startup, not in production**: conflicting routes, missing dependencies and duplicate registrations stop the app while it compiles its routes.
@@ -90,6 +92,40 @@ app.get("/users/:id", get_user)               // Path<i64>
 ```
 
 A handler can return `Result<Response, E>` when `E: IntoResponse`. That way, domain errors are mapped to HTTP in a single place.
+
+### Responses
+
+Build them on the context:
+
+```rust
+ctx.json(&value)                               // application/json
+ctx.text("hello")                              // text/plain
+ctx.html("<h1>Hi</h1>")                        // text/html
+ctx.empty(StatusCode::NO_CONTENT)              // no body
+ctx.respond(StatusCode::OK, "text/css", CSS)   // any content type
+```
+
+Or return anything that implements `IntoResponse`:
+
+```rust
+async fn create(ctx: Ctx, Json(body): Json<NewUser>) -> Result<(StatusCode, Json<User>), AppError> {
+    Ok((StatusCode::CREATED, Json(service.create(body).await?)))
+}
+
+async fn delete(ctx: Ctx, Path(id): Path<i64>) -> Result<StatusCode, AppError> {
+    service.delete(id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+```
+
+### Static files
+
+```rust
+app.serve_static("/assets", "./public");   // /assets/css/app.css -> ./public/css/app.css
+app.serve_static("/", "./dist");           // a whole site; your API routes still take priority
+```
+
+Responses are streamed with the right `Content-Type`, a `Content-Length` and an `ETag`, so browsers get cheap 304s. Directories serve their `index.html`. Paths containing `..`, dotfiles such as `.env` or `.git`, and symlinks that point outside the directory all get a 404. A missing directory stops the app at startup.
 
 ### Middleware
 
@@ -197,7 +233,8 @@ async fn creates_user() {
 
 - two routes are duplicates or conflict, such as `/users/:id` and `/users/:user_id`;
 - a handler uses `Inject<T>` but `T` was never registered with `provide` or `provide_arc`;
-- two modules register the same type. If that is intentional, use `override_arc`.
+- two modules register the same type. If that is intentional, use `override_arc`;
+- a `serve_static` directory does not exist.
 
 ## Coming from Hono
 
@@ -210,6 +247,8 @@ async fn creates_user() {
 | `c.set('user', u)` / `c.get('user')` | `ctx.set(u)` and the `Scoped<User>` extractor |
 | `app.notFound(h)` / `app.onError(h)` | `app.not_found(h)` / `app.on_error(\|info\| ...)` |
 | `stream`, `streamText`, `streamSSE` | `ctx.stream`, `ctx.stream_text`, `ctx.stream_sse` |
+| `c.html(...)` / `c.body(data, status, headers)` | `ctx.html(...)` / `ctx.respond(status, content_type, body)` |
+| `serveStatic({ root: './public' })` | `app.serve_static("/", "./public")` |
 | `app.request('/path')` | `TestClient::new(app).get("/path").send().await` |
 
 **One deliberate difference:** Hono evaluates routes in registration order. In Kaze, a static route (`/users/me`) always wins over a dynamic one (`/users/:id`), and conflicting routes stop the app at startup.

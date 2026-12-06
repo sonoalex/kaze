@@ -21,8 +21,9 @@ Shared versions live in `[workspace.dependencies]` and `[workspace.package]` in 
 | `middleware.rs` | `Next` chain runner, `MiddlewareEntry` (middleware + optional `PathPattern` for `use_at`). |
 | `extract.rs` | `FromCtx` trait, extractors (`Path`, `Json`, `Inject`, `Scoped`), `Handler` trait + macro impls. |
 | `path_de.rs` | Private serde `Deserializer` behind `Path<T>` (single value / tuple by position / struct by name). |
-| `context.rs` | `Ctx` (request parts, buffered body, params, DI scopes), response helpers, `Response` type alias. |
+| `context.rs` | `Ctx` (request parts, buffered body, params, DI scopes), `Response` alias, response helpers (`*_response` free functions, `ctx.html/empty/respond`), `IntoResponse` for `StatusCode`, `String`, `&'static str`, `Html<T>` and `(StatusCode, R)`. |
 | `body.rs` | `Body` newtype over `UnsyncBoxBody<Bytes, BoxError>`; `from_stream`, `From<String/Bytes/...>`. |
+| `static_files.rs` | Private. `serve_static` backend: path sanitizing, symlink containment, content types, `ETag`/304, chunked file streaming. |
 | `streaming.rs` | `StreamWriter`, `SseWriter`, `Event`, `StreamClosed`; channel-backed streaming bodies. |
 | `di.rs` | `Container` (TypeId-keyed), `Dependency` descriptor used for startup validation. |
 | `module.rs` | `Module` trait (`prefix()` + `configure(&mut App)`). |
@@ -79,6 +80,12 @@ TCP accept (errors are logged, never fatal)
   - `spawn_stream` uses an `mpsc::channel(16)` and a spawned task, so a stream needs a Tokio runtime.
   - When the client drops the body, `write` returns `Err(StreamClosed)`, and stream errors that are not `StreamClosed` are logged.
   - Never add a `Connection` header: it is illegal over HTTP/2.
+- **Static file security** (`static_files.rs`), each rule covered by a test in `tests/responses.rs`:
+  - the root is canonicalized when the app is built, and a missing root panics;
+  - the path is sanitized **after** the router percent-decodes it, rejecting `..`, dotfiles and backslashes;
+  - the final path is canonicalized again, and anything outside the root is a 404;
+  - every rejection is a plain 404, never a 403, so outsiders cannot probe which files exist.
+- **`serve_static` registers `GET prefix` and `GET prefix/*path`.** matchit ranks a catch-all below every other route, so `serve_static("/", dir)` coexists with API routes.
 - **`Response = http::Response<kaze::Body>`**. Build responses with `ctx.*` helpers, `json_response` or `plain_response`, not with `Full<Bytes>` directly.
 - **`kaze` must stay database-agnostic.** DB helpers go in `kaze-testdb` or the example.
 - **`TestClient` lives in the core crate on purpose.** If it moved to a separate crate that `kaze` dev-depends on, the tests would end up with two incompatible copies of `kaze`'s types.
@@ -111,6 +118,6 @@ docker compose exec app cargo test       # full suite inside Docker
 - **MSRV is Rust 1.85** (`rust-version` in the workspace, `rust:1.85-slim` in `Dockerfile.dev`). When updating `Cargo.lock`, resolve with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback` so dependencies stay 1.85-compatible.
 - Code, comments, docs and user-facing messages are written in **English**.
 - Before committing, `cargo fmt --all --check`, clippy with **zero warnings**, and the full test suite must all pass.
-- Every core bug fix gets a regression test in `crates/kaze/tests/regressions.rs`. Hono-parity features are tested in `crates/kaze/tests/hono_features.rs`.
+- Every core bug fix gets a regression test in `crates/kaze/tests/regressions.rs`. Hono-parity features are tested in `crates/kaze/tests/hono_features.rs`, and response helpers / static files in `crates/kaze/tests/responses.rs`.
 - Startup panics start with `Kaze:` or `Kaze DI:` and tell the user how to fix the problem. Tests match on these substrings via `#[should_panic(expected = ...)]`, so update both together.
 - Commit messages: imperative subject line, **no `Co-Authored-By` trailers**.

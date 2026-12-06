@@ -244,6 +244,32 @@ impl App {
         self.route(Method::HEAD, path, handler)
     }
 
+    /// Serves the files in `dir` under `prefix` (like `serveStatic` in Hono).
+    ///
+    /// `app.serve_static("/assets", "./public")` maps `/assets/css/app.css` to
+    /// `./public/css/app.css`; a directory serves its `index.html`. Responses are streamed,
+    /// with `Content-Type`, `Content-Length` and an `ETag` (conditional requests get a 304).
+    /// Paths with `..`, dotfiles (`.env`, `.git`) and symlinks that leave `dir` get a 404.
+    ///
+    /// Panics at startup if `dir` does not exist or is not a directory.
+    pub fn serve_static(&mut self, prefix: &str, dir: impl AsRef<std::path::Path>) -> &mut Self {
+        let root = Arc::new(crate::static_files::canonical_root(dir.as_ref()));
+        let base = prefix.trim_end_matches('/');
+
+        let index_root = Arc::clone(&root);
+        self.get(if base.is_empty() { "/" } else { base }, move |ctx: Ctx| {
+            let root = Arc::clone(&index_root);
+            async move { crate::static_files::serve(&root, "", &ctx).await }
+        });
+        self.get(
+            &format!("{base}/*path"),
+            move |ctx: Ctx, crate::extract::Path(rel): crate::extract::Path<String>| {
+                let root = Arc::clone(&root);
+                async move { crate::static_files::serve(&root, &rel, &ctx).await }
+            },
+        )
+    }
+
     pub fn options<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,

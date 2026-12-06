@@ -31,6 +31,68 @@ impl<T: IntoResponse, E: IntoResponse> IntoResponse for Result<T, E> {
     }
 }
 
+/// A bare status with an empty body, e.g. `Ok(StatusCode::NO_CONTENT)`.
+impl IntoResponse for StatusCode {
+    fn into_response(self) -> Response {
+        empty_response(self)
+    }
+}
+
+/// `200 OK` as `text/plain; charset=utf-8`.
+impl IntoResponse for String {
+    fn into_response(self) -> Response {
+        plain_response(StatusCode::OK, self)
+    }
+}
+
+/// `200 OK` as `text/plain; charset=utf-8`.
+impl IntoResponse for &'static str {
+    fn into_response(self) -> Response {
+        plain_response(StatusCode::OK, self)
+    }
+}
+
+/// Overrides the status of any response, e.g. `(StatusCode::CREATED, Json(user))`.
+impl<R: IntoResponse> IntoResponse for (StatusCode, R) {
+    fn into_response(self) -> Response {
+        let mut res = self.1.into_response();
+        *res.status_mut() = self.0;
+        res
+    }
+}
+
+/// An HTML body (`text/html; charset=utf-8`), e.g. `Html("<h1>Hi</h1>")`.
+pub struct Html<T>(pub T);
+
+impl<T: Into<Body>> IntoResponse for Html<T> {
+    fn into_response(self) -> Response {
+        html_response(StatusCode::OK, self.0)
+    }
+}
+
+/// Response with an explicit `Content-Type` and any body, no `Ctx` needed.
+///
+/// Panics (and so becomes a 500) if `content_type` is not a valid header value.
+pub fn raw_response(status: StatusCode, content_type: &str, body: impl Into<Body>) -> Response {
+    HttpResponse::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, content_type)
+        .body(body.into())
+        .expect("Kaze: invalid Content-Type header value")
+}
+
+/// Response with no body, no `Ctx` needed.
+pub fn empty_response(status: StatusCode) -> Response {
+    let mut res = Response::new(Body::empty());
+    *res.status_mut() = status;
+    res
+}
+
+/// HTML response, no `Ctx` needed.
+pub fn html_response(status: StatusCode, body: impl Into<Body>) -> Response {
+    raw_response(status, "text/html; charset=utf-8", body)
+}
+
 /// Plain-text response, no `Ctx` needed.
 pub fn plain_response(status: StatusCode, body: impl Into<String>) -> Response {
     HttpResponse::builder()
@@ -135,6 +197,31 @@ impl Ctx {
 
     pub fn status_json<T: Serialize>(&self, status: StatusCode, data: &T) -> Response {
         json_response(status, data)
+    }
+
+    /// `200 OK` with an HTML body (like `c.html()` in Hono).
+    pub fn html(&self, body: impl Into<Body>) -> Response {
+        html_response(StatusCode::OK, body)
+    }
+
+    pub fn status_html(&self, status: StatusCode, body: impl Into<Body>) -> Response {
+        html_response(status, body)
+    }
+
+    /// Response with no body, e.g. `ctx.empty(StatusCode::NO_CONTENT)`.
+    pub fn empty(&self, status: StatusCode) -> Response {
+        empty_response(status)
+    }
+
+    /// Any body with an explicit `Content-Type` (like `c.body()` in Hono),
+    /// e.g. `ctx.respond(StatusCode::OK, "text/css", STYLE)`.
+    pub fn respond(
+        &self,
+        status: StatusCode,
+        content_type: &str,
+        body: impl Into<Body>,
+    ) -> Response {
+        raw_response(status, content_type, body)
     }
 
     // --- Streaming (like Hono's `stream`, `streamText` and `streamSSE`) ---

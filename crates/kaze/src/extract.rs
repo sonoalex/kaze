@@ -78,7 +78,15 @@ fn missing_dependency<T: ?Sized>(ctx: &Ctx) -> Response {
 
 // --- Extractor: Body JSON ---
 
+/// JSON body. As an extractor it parses the request; as a return value it
+/// serializes a `200 OK` response (combine with a status: `(StatusCode::CREATED, Json(v))`).
 pub struct Json<T>(pub T);
+
+impl<T: serde::Serialize> IntoResponse for Json<T> {
+    fn into_response(self) -> Response {
+        crate::context::json_response(StatusCode::OK, &self.0)
+    }
+}
 
 impl<T: DeserializeOwned> FromCtx for Json<T> {
     fn from_ctx(ctx: &Ctx) -> Result<Self, Response> {
