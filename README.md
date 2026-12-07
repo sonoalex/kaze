@@ -4,6 +4,7 @@
 
 **A Rust web micro-framework with the ergonomics of Hono and the structure of a hexagonal architecture.**
 
+[![CI](https://github.com/sonoalex/kaze/actions/workflows/ci.yml/badge.svg)](https://github.com/sonoalex/kaze/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 [![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-yellow.svg)](#project-status)
@@ -310,12 +311,9 @@ Kaze is **experimental** (`0.1`). The API may change between minor versions unti
 
 ## Contributing
 
-Contributions are welcome. For larger changes, please open an issue first to discuss the approach.
+Contributions are welcome: bug reports, docs, examples, benchmarks and code. Issues labelled [`good first issue`](https://github.com/sonoalex/kaze/labels/good%20first%20issue) are a good place to start. For larger changes, please open an issue first to discuss the approach.
 
-1. Fork the repository and create a branch: `git checkout -b my-change`.
-2. Make sure `cargo fmt --all`, `cargo clippy --workspace --all-targets` and `cargo test --workspace` all pass.
-3. Add tests for new behavior. Bugs in the core get a test in `crates/kaze/tests/regressions.rs`.
-4. Open a pull request that explains what you changed and why.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and the checks a pull request must pass. This project follows a [code of conduct](CODE_OF_CONDUCT.md), and security issues should be reported privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

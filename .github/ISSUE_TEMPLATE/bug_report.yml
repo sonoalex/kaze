@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Kaze does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For security issues, please use a private report instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest app or `TestClient` test that shows the problem.
+      render: rust
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output, panic message or response
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Kaze version or commit
+      placeholder: "0.1.0 / 46d722a"
+    validations:
+      required: true
+  - type: input
+    id: rust
+    attributes:
+      label: Rust version (`rustc --version`)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system

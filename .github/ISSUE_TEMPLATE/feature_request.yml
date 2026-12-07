@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an idea or a missing Hono feature
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the use case first, before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API
+      description: What would the code look like for a user of Kaze?
+      render: rust
+  - type: input
+    id: hono
+    attributes:
+      label: Hono equivalent (if any)
+      description: A link to the Hono docs for the feature you have in mind.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to implement this myself.
