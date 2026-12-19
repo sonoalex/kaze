@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/kaze", "crates/kaze-testdb", "examples/users-api"]
+members = ["crates/kaze-web", "crates/kaze-testdb", "examples/users-api"]
 # Benchmarks have their own workspace so axum/criterion stay out of Kaze's lockfile.
 exclude = ["benchmarks"]
 
@@ -13,7 +13,7 @@ repository = "https://github.com/sonoalex/kaze"
 homepage = "https://github.com/sonoalex/kaze"
 
 [workspace.dependencies]
-kaze = { path = "crates/kaze" }
+kaze = { path = "crates/kaze-web", package = "kaze-web" }
 kaze-testdb = { path = "crates/kaze-testdb" }
 async-trait = "0.1"
 bytes = "1"

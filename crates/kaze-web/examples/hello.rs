@@ -1,4 +1,4 @@
-//! Minimal example: `cargo run -p kaze --example hello`
+//! Minimal example: `cargo run -p kaze-web --example hello`
 //!
 //! curl localhost:3000/
 //! curl localhost:3000/hello/Ada

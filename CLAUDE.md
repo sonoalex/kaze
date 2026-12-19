@@ -6,14 +6,14 @@ Guidance for AI agents working on Kaze, a Hono-inspired web micro-framework for 
 
 | Crate | Path | Role |
 |---|---|---|
-| `kaze` | `crates/kaze` | The framework. **Must not depend on any database** (no `sqlx`). |
+| `kaze-web` | `crates/kaze-web` | The framework. Package `kaze-web` (the `kaze` name is taken on crates.io), lib name `kaze`, so code uses `kaze::` and workspace deps use `kaze = { ..., package = "kaze-web" }`. **Must not depend on any database** (no `sqlx`). |
 | `kaze-testdb` | `crates/kaze-testdb` | Throwaway PostgreSQL database per test (`TestDb::run`) + `Fixture` trait. |
 | `users-api` | `examples/users-api` | Example DDD / hexagonal app (lib + bin) with migrations and E2E tests. |
 | `kaze-benchmarks` | `benchmarks` | Benchmarks against axum and Hono. **Its own workspace** (`exclude`d from the root), so axum/criterion never enter Kaze's `Cargo.lock`. Not bound by the 1.85 MSRV. Run with `./benchmarks/bench.sh`. |
 
 Shared versions live in `[workspace.dependencies]` and `[workspace.package]` in the root `Cargo.toml`.
 
-## Core modules (`crates/kaze/src`)
+## Core modules (`crates/kaze-web/src`)
 
 | File | Responsibility |
 |---|---|
@@ -104,10 +104,10 @@ Migrations live in `examples/users-api/migrations`; `sqlx::migrate!` paths are r
 ## Commands
 
 ```bash
-cargo test -p kaze                       # core only, no database needed
+cargo test -p kaze-web                   # core only, no database needed
 cargo test --workspace                   # needs PostgreSQL (TEST_DATABASE_ADMIN_URL)
 cargo fmt --all && cargo clippy --workspace --all-targets
-cargo run -p kaze --example hello        # minimal demo on :3000
+cargo run -p kaze-web --example hello    # minimal demo on :3000
 docker compose up --build                # example app + PostgreSQL, hot reload
 docker compose exec app cargo test       # full suite inside Docker
 ```
@@ -119,6 +119,6 @@ docker compose exec app cargo test       # full suite inside Docker
 - **MSRV is Rust 1.85** (`rust-version` in the workspace, `rust:1.85-slim` in `Dockerfile.dev`). When updating `Cargo.lock`, resolve with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback` so dependencies stay 1.85-compatible.
 - Code, comments, docs and user-facing messages are written in **English**.
 - Before committing, `cargo fmt --all --check`, clippy with **zero warnings**, and the full test suite must all pass.
-- Every core bug fix gets a regression test in `crates/kaze/tests/regressions.rs`. Hono-parity features are tested in `crates/kaze/tests/hono_features.rs`, and response helpers / static files in `crates/kaze/tests/responses.rs`.
+- Every core bug fix gets a regression test in `crates/kaze-web/tests/regressions.rs`. Hono-parity features are tested in `crates/kaze-web/tests/hono_features.rs`, and response helpers / static files in `crates/kaze-web/tests/responses.rs`.
 - Startup panics start with `Kaze:` or `Kaze DI:` and tell the user how to fix the problem. Tests match on these substrings via `#[should_panic(expected = ...)]`, so update both together.
 - Commit messages: imperative subject line, **no `Co-Authored-By` trailers**.

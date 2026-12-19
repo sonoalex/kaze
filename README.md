@@ -53,11 +53,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Quick start
 
-Kaze is not on crates.io yet. To use it from this repository:
+Kaze will be published on crates.io as **`kaze-web`** (the `kaze` name is taken). The library is still imported as `kaze`, so the code looks the same: `use kaze::{App, Ctx};`. Until the first release, use it from this repository:
 
 ```toml
 [dependencies]
-kaze = { path = "../kaze/crates/kaze" }
+kaze-web = { path = "../kaze/crates/kaze-web" }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -66,7 +66,7 @@ serde_json = "1"
 To run the bundled example:
 
 ```bash
-cargo run -p kaze --example hello
+cargo run -p kaze-web --example hello
 curl localhost:3000/hello/Ada
 curl -N localhost:3000/ticks          # Server-Sent Events
 ```
@@ -271,7 +271,7 @@ Over real HTTP, Kaze and axum handle similar loads, roughly 290k–390k requests
 ## Repository layout
 
 ```
-crates/kaze          Core: router, middleware, DI, extractors, streaming and TestClient
+crates/kaze-web      Core: router, middleware, DI, extractors, streaming and TestClient
 crates/kaze-testdb   Throwaway PostgreSQL databases per test, and the Fixture trait
 examples/users-api   Example DDD / hexagonal app backed by PostgreSQL
 benchmarks           Benchmarks against axum and Hono (separate workspace)
@@ -291,7 +291,7 @@ docker compose up --build
 docker compose exec app cargo test
 
 # Core only (no PostgreSQL needed)
-cargo test -p kaze
+cargo test -p kaze-web
 ```
 
 The end-to-end tests read `TEST_DATABASE_ADMIN_URL`: the URL of a PostgreSQL user that can create and drop databases. It defaults to `postgres://postgres:postgres@localhost:5432/postgres`.

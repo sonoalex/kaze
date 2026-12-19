@@ -519,7 +519,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "kaze"
+name = "kaze-benchmarks"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "bytes",
+ "criterion",
+ "http",
+ "http-body-util",
+ "kaze-web",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "kaze-web"
 version = "0.1.0"
 dependencies = [
  "bytes",
@@ -534,22 +550,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
-]
-
-[[package]]
-name = "kaze-benchmarks"
-version = "0.0.0"
-dependencies = [
- "axum",
- "bytes",
- "criterion",
- "http",
- "http-body-util",
- "kaze",
- "serde",
- "serde_json",
- "tokio",
- "tower",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 [package]
-name = "kaze"
+name = "kaze-web"
 description = "A Hono-inspired web micro-framework for Rust"
 version.workspace = true
 edition.workspace = true
@@ -10,6 +10,10 @@ homepage.workspace = true
 readme = "../../README.md"
 keywords = ["web", "http", "framework", "hono", "hyper"]
 categories = ["web-programming::http-server", "network-programming", "asynchronous"]
+
+# Published as `kaze-web` (the `kaze` name is taken on crates.io), imported as `kaze`.
+[lib]
+name = "kaze"
 
 [dependencies]
 bytes.workspace = true

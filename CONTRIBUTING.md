@@ -11,7 +11,7 @@ Thanks for your interest in Kaze! Bug reports, docs fixes, examples, benchmarks 
 ### Help we are looking for
 
 - Bug reports with a minimal reproduction.
-- Documentation: clearer explanations, more examples in `crates/kaze/examples/`, typo fixes.
+- Documentation: clearer explanations, more examples in `crates/kaze-web/examples/`, typo fixes.
 - New `IntoResponse` impls, extractors and response helpers that match Hono's API.
 - Benchmark scenarios in `benchmarks/`.
 - Feedback from people coming from Hono, axum or actix-web: what felt surprising?
@@ -28,7 +28,7 @@ You need Rust 1.85 or newer, or just Docker.
 
 ```bash
 # Core only, no database needed
-cargo test -p kaze
+cargo test -p kaze-web
 
 # Everything, including end-to-end tests with throwaway PostgreSQL databases
 docker compose up -d postgres
@@ -55,7 +55,7 @@ cargo test --workspace
 
 Also:
 
-- **Tests.** Every bug fix in the core gets a regression test in `crates/kaze/tests/regressions.rs`. Hono-parity features go in `tests/hono_features.rs`, and response helpers / static files in `tests/responses.rs`.
+- **Tests.** Every bug fix in the core gets a regression test in `crates/kaze-web/tests/regressions.rs`. Hono-parity features go in `tests/hono_features.rs`, and response helpers / static files in `tests/responses.rs`.
 - **Startup panics** start with `Kaze:` or `Kaze DI:` and tell the user how to fix the problem. Tests match on these messages, so update both together.
 - **Dependencies.** When updating `Cargo.lock`, resolve with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback` so the lockfile stays compatible with Rust 1.85.
 - **Language.** Code, comments, docs and messages are in English.
