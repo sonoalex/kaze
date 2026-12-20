@@ -1,3 +1,5 @@
+//! Type-keyed dependency injection container.
+
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -20,10 +22,12 @@ impl Clone for Entry {
 #[derive(Clone, Copy, Debug)]
 pub struct Dependency {
     pub(crate) type_id: TypeId,
+    /// The type name, used in startup error messages.
     pub type_name: &'static str,
 }
 
 impl Dependency {
+    /// The dependency on `Arc<T>`.
     pub fn of<T: ?Sized + 'static>() -> Self {
         Self {
             type_id: TypeId::of::<Arc<T>>(),
@@ -32,12 +36,16 @@ impl Dependency {
     }
 }
 
+/// Services keyed by type (`TypeId::of::<Arc<T>>()`).
+///
+/// The app owns one; each request also gets its own scope for values set with `Ctx::set`.
 #[derive(Clone, Default)]
 pub struct Container {
     services: HashMap<TypeId, Entry>,
 }
 
 impl Container {
+    /// An empty container.
     pub fn new() -> Self {
         Self::default()
     }
@@ -50,7 +58,7 @@ impl Container {
         self.register_arc(Arc::new(service));
     }
 
-    /// Registers an Arc<T> (ideal for ports: Arc<dyn MyRepository>). Panics if already registered.
+    /// Registers an `Arc<T>` (ideal for ports: `Arc<dyn MyRepository>`). Panics if already registered.
     pub fn register_arc<T: ?Sized + Send + Sync + 'static>(&mut self, service: Arc<T>) {
         let dep = Dependency::of::<T>();
         if self.services.contains_key(&dep.type_id) {
@@ -62,7 +70,7 @@ impl Container {
         self.insert(dep, service);
     }
 
-    /// Explicitly registers or replaces an Arc<T> (tests, per-environment config...).
+    /// Explicitly registers or replaces an `Arc<T>` (tests, per-environment config...).
     pub fn override_arc<T: ?Sized + Send + Sync + 'static>(&mut self, service: Arc<T>) {
         self.insert(Dependency::of::<T>(), service);
     }
@@ -90,6 +98,7 @@ impl Container {
             .cloned()
     }
 
+    /// Whether `dep` is registered.
     pub fn contains(&self, dep: &Dependency) -> bool {
         self.services.contains_key(&dep.type_id)
     }

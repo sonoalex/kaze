@@ -1,3 +1,5 @@
+//! Route registration and matching, built on `matchit`.
+
 use crate::di::{Container, Dependency};
 use crate::middleware::{HandlerFn, MiddlewareEntry, MiddlewareFn};
 use http::Method;
@@ -55,6 +57,7 @@ impl Router {
         out
     }
 
+    /// Adds a route. Prefer the [`App`](crate::App) methods (`get`, `post`, ...).
     pub fn add(
         &mut self,
         method: Method,

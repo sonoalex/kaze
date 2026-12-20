@@ -110,7 +110,7 @@ impl IntoResponse for UserError {
             }
             UserError::InvalidName => (StatusCode::BAD_REQUEST, "Name must not be empty".into()),
             UserError::Database(err) => {
-                eprintln!("DB error: {err}");
+                tracing::error!(error = %err, "database error");
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "Internal database error".into(),

@@ -8,6 +8,7 @@ use http_body_util::{BodyExt, Empty, Full, StreamBody};
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
+/// A boxed error, as used by streaming bodies and stream callbacks.
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 /// The body of a Kaze response.
@@ -23,6 +24,7 @@ impl Body {
         Self(body.map_err(Into::into).boxed_unsync())
     }
 
+    /// A body with no content.
     pub fn empty() -> Self {
         Self::new(Empty::<Bytes>::new())
     }

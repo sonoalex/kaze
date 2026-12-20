@@ -44,6 +44,7 @@ impl StreamWriter {
         tokio::time::sleep(duration).await;
     }
 
+    /// Whether the client has closed the connection.
     pub fn is_closed(&self) -> bool {
         self.tx.is_closed()
     }
@@ -65,20 +66,23 @@ impl SseWriter {
         self.inner.write(event.to_bytes()).await
     }
 
+    /// Sleeps asynchronously (like `stream.sleep` in Hono).
     pub async fn sleep(&self, duration: Duration) {
         self.inner.sleep(duration).await;
     }
 
+    /// Whether the client has closed the connection.
     pub fn is_closed(&self) -> bool {
         self.inner.is_closed()
     }
 
+    /// Completes when the client closes the connection (like `stream.onAbort` in Hono).
     pub async fn closed(&self) {
         self.inner.closed().await;
     }
 }
 
-/// Un Server-Sent Event.
+/// A Server-Sent Event, built with chained setters: `Event::new().event("tick").data("1")`.
 #[derive(Clone, Debug, Default)]
 pub struct Event {
     event: Option<String>,
@@ -89,6 +93,7 @@ pub struct Event {
 }
 
 impl Event {
+    /// An empty event.
     pub fn new() -> Self {
         Self::default()
     }
@@ -104,21 +109,25 @@ impl Event {
         Ok(self.data(serde_json::to_string(data)?))
     }
 
+    /// The event name (`event:` field), used by `addEventListener` in the browser.
     pub fn event(mut self, name: impl Into<String>) -> Self {
         self.event = Some(name.into());
         self
     }
 
+    /// The event id (`id:` field), sent back by the browser as `Last-Event-ID`.
     pub fn id(mut self, id: impl Into<String>) -> Self {
         self.id = Some(id.into());
         self
     }
 
+    /// How long the browser waits before reconnecting (`retry:` field).
     pub fn retry(mut self, retry: Duration) -> Self {
         self.retry = Some(retry);
         self
     }
 
+    /// A comment line (`: ...`), ignored by clients; handy as a keep-alive.
     pub fn comment(mut self, comment: impl Into<String>) -> Self {
         self.comment = Some(comment.into());
         self
@@ -165,7 +174,7 @@ where
     tokio::spawn(async move {
         if let Err(err) = f(StreamWriter { tx }).await {
             if err.downcast_ref::<StreamClosed>().is_none() {
-                eprintln!("Kaze: stream error: {err}");
+                tracing::warn!(error = %err, "stream error");
             }
         }
     });

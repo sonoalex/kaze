@@ -1,3 +1,5 @@
+//! The request context ([`Ctx`]), the [`Response`] type and response helpers.
+
 use crate::body::{Body, BoxError};
 use crate::di::Container;
 use crate::router::Params;
@@ -10,9 +12,14 @@ use serde::Serialize;
 use std::future::Future;
 use std::sync::Arc;
 
+/// The response type of every handler and middleware.
 pub type Response = HttpResponse<Body>;
 
+/// Converts a value into a [`Response`]. Handlers may return any type that implements it.
+///
+/// Implement it for your domain errors so handlers can return `Result<T, MyError>`.
 pub trait IntoResponse {
+    /// Builds the response.
     fn into_response(self) -> Response;
 }
 
@@ -117,8 +124,14 @@ pub fn json_response<T: Serialize>(status: StatusCode, data: &T) -> Response {
     }
 }
 
+/// The request context passed to every handler and middleware.
+///
+/// It holds the request (headers, URI, buffered body), the path parameters and the
+/// services available to this request, and offers helpers to build responses.
 pub struct Ctx {
+    /// Method, URI, headers and extensions of the request.
     pub parts: Parts,
+    /// The whole request body, already read (and limited by `App::max_body_size`).
     pub body: Bytes,
     params: Params,
     app_di: Arc<Container>,
@@ -138,14 +151,17 @@ impl Ctx {
 
     // --- Request Helpers ---
 
+    /// The request method.
     pub fn method(&self) -> &http::Method {
         &self.parts.method
     }
 
+    /// The request path, without the query string.
     pub fn path(&self) -> &str {
         self.parts.uri.path()
     }
 
+    /// A path parameter by name (already percent-decoded).
     pub fn param(&self, key: &str) -> Option<&str> {
         self.params
             .iter()
@@ -158,10 +174,12 @@ impl Ctx {
         &self.params
     }
 
+    /// A request header, if present and valid UTF-8.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.parts.headers.get(name).and_then(|v| v.to_str().ok())
     }
 
+    /// Parses the request body as JSON. The [`Json`](crate::Json) extractor does this for you.
     pub fn body_json<T: DeserializeOwned>(&self) -> Result<T, serde_json::Error> {
         serde_json::from_slice(&self.body)
     }
@@ -183,18 +201,22 @@ impl Ctx {
 
     // --- Response Helpers ---
 
+    /// `200 OK` with a plain-text body (like `c.text()` in Hono).
     pub fn text(&self, body: impl Into<String>) -> Response {
         self.status_text(StatusCode::OK, body)
     }
 
+    /// Plain-text response with the given status.
     pub fn status_text(&self, status: StatusCode, body: impl Into<String>) -> Response {
         plain_response(status, body)
     }
 
+    /// `200 OK` with `data` serialized as JSON (like `c.json()` in Hono).
     pub fn json<T: Serialize>(&self, data: &T) -> Response {
         self.status_json(StatusCode::OK, data)
     }
 
+    /// JSON response with the given status.
     pub fn status_json<T: Serialize>(&self, status: StatusCode, data: &T) -> Response {
         json_response(status, data)
     }
@@ -204,6 +226,7 @@ impl Ctx {
         html_response(StatusCode::OK, body)
     }
 
+    /// HTML response with the given status.
     pub fn status_html(&self, status: StatusCode, body: impl Into<Body>) -> Response {
         html_response(status, body)
     }

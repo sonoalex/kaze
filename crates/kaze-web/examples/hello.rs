@@ -42,7 +42,7 @@ async fn logger(ctx: Ctx, next: Next) -> Response {
     let start = Instant::now();
     let (method, path) = (ctx.method().clone(), ctx.path().to_string());
     let res = next.run(ctx).await;
-    println!(
+    tracing::info!(
         "{method} {path} -> {} ({:?})",
         res.status(),
         start.elapsed()
@@ -59,6 +59,13 @@ async fn api_key(ctx: Ctx, next: Next) -> Response {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Kaze logs through `tracing`; RUST_LOG overrides the default level (e.g. RUST_LOG=kaze=debug).
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
+        .init();
+
     let mut app = App::new();
     app.use_middleware(logger)
         .use_at("/api/*", api_key)

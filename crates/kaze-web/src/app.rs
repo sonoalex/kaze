@@ -1,3 +1,5 @@
+//! The [`App`] builder, its compiled form and the HTTP server.
+
 use crate::body::Body;
 use crate::context::{plain_response, Ctx, Response};
 use crate::di::{Container, Dependency};
@@ -35,13 +37,21 @@ const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(30);
 /// Details of a caught panic, passed to `App::on_error`.
 #[derive(Debug, Clone)]
 pub struct ErrorInfo {
+    /// Method of the request that panicked.
     pub method: Method,
+    /// Path of the request that panicked.
     pub path: String,
+    /// The panic message, if it was a string.
     pub message: String,
 }
 
+/// The function registered with [`App::on_error`].
 pub type ErrorHandlerFn = Arc<dyn Fn(&ErrorInfo) -> Response + Send + Sync>;
 
+/// The application builder: routes, middleware, services and server settings.
+///
+/// Configure it with `&mut self` methods, then call [`App::serve`] to run it, or
+/// [`App::compile`] to validate it and get a [`CompiledApp`].
 pub struct App {
     router: Router,
     middlewares: Vec<MiddlewareEntry>,
@@ -60,6 +70,10 @@ struct AppState {
     on_error: ErrorHandlerFn,
 }
 
+/// A validated, immutable app, ready to handle requests.
+///
+/// Built by [`App::compile`]. The server and [`TestClient`](crate::testing::TestClient)
+/// use it internally; call [`CompiledApp::handle`] to dispatch a request yourself.
 pub struct CompiledApp {
     state: Arc<AppState>,
 }
@@ -88,6 +102,7 @@ impl Default for App {
 }
 
 impl App {
+    /// Creates an empty app with the default settings.
     pub fn new() -> Self {
         Self {
             router: Router::default(),
@@ -129,11 +144,18 @@ impl App {
         self
     }
 
+    /// Registers a service, resolved in handlers with [`Inject<T>`](crate::Inject).
+    ///
+    /// Panics if `T` is already registered; use [`App::override_arc`] to replace it.
     pub fn provide<T: Send + Sync + 'static>(&mut self, service: T) -> &mut Self {
         self.di.register(service);
         self
     }
 
+    /// Registers an `Arc<T>`, typically a port: `app.provide_arc::<dyn UserRepository>(repo)`.
+    ///
+    /// `Arc<dyn Port>` and `Arc<Concrete>` are different keys: handlers must ask for the
+    /// same type that was registered. Panics if `T` is already registered.
     pub fn provide_arc<T: ?Sized + Send + Sync + 'static>(&mut self, service: Arc<T>) -> &mut Self {
         self.di.register_arc(service);
         self
@@ -148,6 +170,8 @@ impl App {
         self
     }
 
+    /// Adds middleware that runs for every request, including unknown routes
+    /// (like `app.use(mw)` in Hono). Middleware runs in registration order.
     pub fn use_middleware<F, Fut>(&mut self, mw: F) -> &mut Self
     where
         F: Fn(Ctx, Next) -> Fut + Send + Sync + 'static,
@@ -178,6 +202,10 @@ impl App {
         self
     }
 
+    /// Mounts the routes, middleware and services of `sub_app` under `prefix`
+    /// (like `app.route(prefix, sub)` in Hono).
+    ///
+    /// Panics if both apps register the same service type.
     pub fn mount(&mut self, prefix: &str, sub_app: App) -> &mut Self {
         self.router
             .mount(prefix, sub_app.router, sub_app.middlewares);
@@ -185,12 +213,17 @@ impl App {
         self
     }
 
+    /// Configures `module` on a fresh app and mounts it under [`Module::prefix`].
     pub fn import<M: Module>(&mut self, module: M) -> &mut Self {
         let mut sub_app = App::new();
         module.configure(&mut sub_app);
         self.mount(module.prefix(), sub_app)
     }
 
+    /// Registers `handler` for `method` and `path`.
+    ///
+    /// Paths use `:name` for a parameter and `*name` for the rest of the path.
+    /// Static segments always win over parameters, whatever the registration order.
     pub fn route<H, Args>(&mut self, method: Method, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -201,6 +234,7 @@ impl App {
         self
     }
 
+    /// Registers a `GET` route (HEAD requests are served by it too).
     pub fn get<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -208,6 +242,7 @@ impl App {
         self.route(Method::GET, path, handler)
     }
 
+    /// Registers a `POST` route.
     pub fn post<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -215,6 +250,7 @@ impl App {
         self.route(Method::POST, path, handler)
     }
 
+    /// Registers a `PUT` route.
     pub fn put<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -222,6 +258,7 @@ impl App {
         self.route(Method::PUT, path, handler)
     }
 
+    /// Registers a `DELETE` route.
     pub fn delete<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -229,6 +266,7 @@ impl App {
         self.route(Method::DELETE, path, handler)
     }
 
+    /// Registers a `PATCH` route.
     pub fn patch<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -270,6 +308,7 @@ impl App {
         )
     }
 
+    /// Registers an `OPTIONS` route.
     pub fn options<H, Args>(&mut self, path: &str, handler: H) -> &mut Self
     where
         H: Handler<Args>,
@@ -353,7 +392,7 @@ impl App {
         let graceful = GracefulShutdown::new();
         tokio::pin!(signal);
 
-        println!("Kaze listening on http://{}", addr);
+        tracing::info!("Kaze listening on http://{addr}");
 
         loop {
             tokio::select! {
@@ -362,7 +401,7 @@ impl App {
                         Ok((stream, _)) => stream,
                         Err(err) => {
                             // e.g. EMFILE (too many open files): keep the server alive.
-                            eprintln!("Kaze: error accepting connection: {err}");
+                            tracing::warn!(error = %err, "error accepting connection");
                             tokio::time::sleep(Duration::from_millis(100)).await;
                             continue;
                         }
@@ -378,12 +417,13 @@ impl App {
                     let conn = graceful.watch(conn.into_owned());
                     tokio::spawn(async move {
                         if let Err(err) = conn.await {
-                            eprintln!("Kaze: connection error: {err:?}");
+                            // Usually a client that went away mid-request: not worth more than debug.
+                            tracing::debug!(error = ?err, "connection error");
                         }
                     });
                 }
                 _ = &mut signal => {
-                    println!("Kaze: shutting down, waiting for in-flight requests...");
+                    tracing::info!("shutting down, waiting for in-flight requests");
                     break;
                 }
             }
@@ -393,7 +433,7 @@ impl App {
         tokio::select! {
             _ = graceful.shutdown() => {}
             _ = tokio::time::sleep(SHUTDOWN_GRACE_PERIOD) => {
-                eprintln!("Kaze: shutdown grace period elapsed, closing remaining connections");
+                tracing::warn!("shutdown grace period elapsed, closing remaining connections");
             }
         }
         Ok(())
@@ -451,9 +491,11 @@ async fn dispatch(parts: http::request::Parts, body: Bytes, state: Arc<AppState>
                 path,
                 message: panic_message(&payload).to_string(),
             };
-            eprintln!(
-                "Kaze: panic in {} {}: {}",
-                info.method, info.path, info.message
+            tracing::error!(
+                method = %info.method,
+                path = %info.path,
+                "panic in handler: {}",
+                info.message
             );
             // If on_error itself panics, fall back to a generic 500.
             std::panic::catch_unwind(AssertUnwindSafe(|| (state.on_error)(&info))).unwrap_or_else(

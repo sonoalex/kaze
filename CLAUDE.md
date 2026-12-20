@@ -76,7 +76,7 @@ TCP accept (errors are logged, never fatal)
   - Both resolve the request scope first, then the app container.
 - **The DI key is `TypeId::of::<Arc<T>>()`**, so `Arc<dyn Port>` and `Arc<Concrete>` are distinct keys. Use `provide_arc::<dyn Port>(...)` for ports.
 - **Duplicate registration panics**; `override_arc` is the explicit escape hatch. Request scope (`Ctx::set` → `Container::set`) overwrites silently by design.
-- **Missing-dependency details never reach the client**: a generic 500 goes out and the type name goes to stderr.
+- **Missing-dependency details never reach the client**: a generic 500 goes out and the type name is logged with `tracing::error!`.
 - **Streaming**:
   - `spawn_stream` uses an `mpsc::channel(16)` and a spawned task, so a stream needs a Tokio runtime.
   - When the client drops the body, `write` returns `Err(StreamClosed)`, and stream errors that are not `StreamClosed` are logged.
@@ -118,6 +118,7 @@ docker compose exec app cargo test       # full suite inside Docker
 
 - **MSRV is Rust 1.85** (`rust-version` in the workspace, `rust:1.85-slim` in `Dockerfile.dev`). When updating `Cargo.lock`, resolve with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback` so dependencies stay 1.85-compatible.
 - Code, comments, docs and user-facing messages are written in **English**.
+- **Log with `tracing`**, never `println!`/`eprintln!` in library code. The crate has `#![warn(missing_docs)]`, so every public item needs a doc comment (CI fails on warnings).
 - Before committing, `cargo fmt --all --check`, clippy with **zero warnings**, and the full test suite must all pass.
 - Every core bug fix gets a regression test in `crates/kaze-web/tests/regressions.rs`. Hono-parity features are tested in `crates/kaze-web/tests/hono_features.rs`, and response helpers / static files in `crates/kaze-web/tests/responses.rs`.
 - Startup panics start with `Kaze:` or `Kaze DI:` and tell the user how to fix the problem. Tests match on these substrings via `#[should_panic(expected = ...)]`, so update both together.

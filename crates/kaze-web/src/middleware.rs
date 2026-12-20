@@ -1,12 +1,20 @@
+//! The middleware chain ([`Next`]) and the boxed function types it is made of.
+
 use crate::context::{Ctx, Response};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
+/// A boxed, `Send` future.
 pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;
+/// A type-erased handler.
 pub type HandlerFn = Arc<dyn Fn(Ctx) -> BoxFuture<Response> + Send + Sync>;
+/// A type-erased middleware.
 pub type MiddlewareFn = Arc<dyn Fn(Ctx, Next) -> BoxFuture<Response> + Send + Sync>;
 
+/// The rest of the middleware chain, ending with the route handler.
+///
+/// Call [`Next::run`] to continue; skip it to answer early (for example with a 401).
 pub struct Next {
     middlewares: Arc<[MiddlewareFn]>,
     index: usize,
@@ -22,6 +30,7 @@ impl Next {
         }
     }
 
+    /// Runs the next middleware, or the handler if this was the last one.
     pub fn run(self, ctx: Ctx) -> BoxFuture<Response> {
         if let Some(mw) = self.middlewares.get(self.index).cloned() {
             let next = Next {

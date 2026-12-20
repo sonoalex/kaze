@@ -198,6 +198,20 @@ app.serve(([0, 0, 0, 0], 3000)).await?;           // stops on Ctrl+C / SIGTERM
 app.serve_with_shutdown(addr, my_signal).await?;  // or on your own signal
 ```
 
+### Logging
+
+Kaze logs through [`tracing`](https://docs.rs/tracing): server start and shutdown, accept errors, caught panics and missing dependencies. Nothing is printed until you install a subscriber, for example with `tracing-subscriber`:
+
+```rust
+tracing_subscriber::fmt()
+    .with_env_filter(
+        tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+    )
+    .init();
+```
+
+Then `RUST_LOG=kaze=debug` also shows connection errors, such as clients that disconnect mid-request.
+
 ### Testing
 
 ```rust
@@ -306,7 +320,7 @@ Kaze is **experimental** (`0.1`). The API may change between minor versions unti
 - [ ] A validating extractor, `Valid<Json<T>>`, in the spirit of `zValidator`
 - [ ] Async extractors
 - [ ] WebSockets
-- [ ] `tracing` instead of `println!`
+- [x] `tracing` instead of `println!`
 - [ ] Publish to crates.io
 
 ## Contributing

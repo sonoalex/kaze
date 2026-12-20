@@ -27,7 +27,9 @@ matchit.workspace = true
 percent-encoding.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tracing.workspace = true
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }
 
 [dev-dependencies]
 tokio.workspace = true
+tracing-subscriber.workspace = true

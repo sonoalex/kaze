@@ -1,3 +1,5 @@
+//! Self-contained modules that are mounted on an [`App`] under a prefix.
+
 use crate::app::App;
 
 /// Defines a self-contained bounded context / module.
